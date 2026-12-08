@@ -1,0 +1,32 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: sugarcane
+      POSTGRES_PASSWORD: sugarcane_dev_password
+      POSTGRES_DB: sugarcane_v2
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sugarcane -d sugarcane_v2"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  api:
+    build: .
+    environment:
+      DATABASE_URL: postgresql+psycopg2://sugarcane:sugarcane_dev_password@postgres:5432/sugarcane_v2
+      SUGARCANE_MODEL_PATH: /models/densenet201_sugarcane.keras
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - ./models:/models:ro
+
+volumes:
+  pgdata:
